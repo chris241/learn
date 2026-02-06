@@ -1,0 +1,1782 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MCP en C# .NET — De A à Z</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css" id="hljs-theme">
+<style>
+/* ═══════════════════════════════════════════
+   CSS Variables — Light & Dark themes
+   ═══════════════════════════════════════════ */
+:root {
+  --bg: #f8f9fa;
+  --bg-secondary: #ffffff;
+  --bg-sidebar: #1e293b;
+  --text: #1e293b;
+  --text-secondary: #475569;
+  --text-sidebar: #cbd5e1;
+  --text-sidebar-active: #ffffff;
+  --accent: #6366f1;
+  --accent-light: #818cf8;
+  --accent-bg: rgba(99,102,241,0.08);
+  --border: #e2e8f0;
+  --code-bg: #1e1e2e;
+  --card-shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+  --card-shadow-hover: 0 10px 25px rgba(0,0,0,0.1);
+  --success: #10b981;
+  --warning: #f59e0b;
+  --error: #ef4444;
+  --quiz-correct: #d1fae5;
+  --quiz-wrong: #fee2e2;
+  --sidebar-width: 300px;
+  --topbar-height: 60px;
+  --progress-height: 4px;
+  --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+[data-theme="dark"] {
+  --bg: #0f172a;
+  --bg-secondary: #1e293b;
+  --bg-sidebar: #0c1222;
+  --text: #e2e8f0;
+  --text-secondary: #94a3b8;
+  --border: #334155;
+  --card-shadow: 0 1px 3px rgba(0,0,0,0.3);
+  --card-shadow-hover: 0 10px 25px rgba(0,0,0,0.4);
+  --quiz-correct: #064e3b;
+  --quiz-wrong: #7f1d1d;
+}
+
+/* ═══════════════════════════════════════════
+   Reset & Base
+   ═══════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--topbar-height) + var(--progress-height) + 20px);
+}
+
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.7;
+  transition: background var(--transition), color var(--transition);
+}
+
+/* ═══════════════════════════════════════════
+   Top Bar
+   ═══════════════════════════════════════════ */
+.topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--topbar-height);
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  z-index: 1000;
+  gap: 16px;
+  transition: background var(--transition), border-color var(--transition);
+}
+
+.topbar-burger {
+  display: none;
+  background: none;
+  border: none;
+  color: var(--text);
+  font-size: 24px;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
+  transition: background var(--transition);
+}
+.topbar-burger:hover { background: var(--accent-bg); }
+
+.topbar-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--accent);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.topbar-search {
+  flex: 1;
+  max-width: 400px;
+  position: relative;
+}
+.topbar-search input {
+  width: 100%;
+  padding: 8px 14px 8px 36px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  outline: none;
+  transition: border-color var(--transition), background var(--transition);
+}
+.topbar-search input:focus { border-color: var(--accent); }
+.topbar-search .search-icon {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-secondary);
+  font-size: 16px;
+  pointer-events: none;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.topbar-btn {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 6px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all var(--transition);
+  white-space: nowrap;
+}
+.topbar-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-bg);
+}
+
+.topbar-progress-text {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+  white-space: nowrap;
+  min-width: 36px;
+  text-align: right;
+}
+
+/* Progress Bar */
+.progress-bar {
+  position: fixed;
+  top: var(--topbar-height);
+  left: 0;
+  right: 0;
+  height: var(--progress-height);
+  background: var(--border);
+  z-index: 999;
+}
+.progress-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent-light));
+  width: 0%;
+  transition: width 0.15s linear;
+  border-radius: 0 2px 2px 0;
+}
+
+/* ═══════════════════════════════════════════
+   Sidebar
+   ═══════════════════════════════════════════ */
+.sidebar {
+  position: fixed;
+  top: calc(var(--topbar-height) + var(--progress-height));
+  left: 0;
+  bottom: 0;
+  width: var(--sidebar-width);
+  background: var(--bg-sidebar);
+  overflow-y: auto;
+  padding: 20px 0;
+  z-index: 900;
+  transition: transform var(--transition), background var(--transition);
+}
+
+.sidebar::-webkit-scrollbar { width: 4px; }
+.sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 4px; }
+
+.sidebar-section-title {
+  padding: 8px 20px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: rgba(255,255,255,0.35);
+}
+
+.sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 20px;
+  color: var(--text-sidebar);
+  text-decoration: none;
+  font-size: 14px;
+  transition: all var(--transition);
+  border-left: 3px solid transparent;
+  cursor: pointer;
+}
+.sidebar-link:hover {
+  background: rgba(255,255,255,0.05);
+  color: var(--text-sidebar-active);
+}
+.sidebar-link.active {
+  background: rgba(99,102,241,0.15);
+  color: var(--text-sidebar-active);
+  border-left-color: var(--accent);
+  font-weight: 600;
+}
+.sidebar-link .link-number {
+  background: rgba(255,255,255,0.1);
+  color: rgba(255,255,255,0.6);
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.sidebar-link.active .link-number {
+  background: var(--accent);
+  color: #fff;
+}
+.sidebar-link .link-check {
+  margin-left: auto;
+  color: var(--success);
+  font-size: 16px;
+  opacity: 0;
+  transition: opacity var(--transition);
+}
+.sidebar-link.completed .link-check { opacity: 1; }
+
+/* Sidebar overlay on mobile */
+.sidebar-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 899;
+}
+
+/* ═══════════════════════════════════════════
+   Main Content
+   ═══════════════════════════════════════════ */
+.main {
+  margin-left: var(--sidebar-width);
+  margin-top: calc(var(--topbar-height) + var(--progress-height));
+  padding: 40px 48px 80px;
+  max-width: 900px;
+  min-height: 100vh;
+}
+
+/* Sections */
+.section {
+  margin-bottom: 60px;
+  opacity: 0;
+  transform: translateY(30px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+.section.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+
+.section h2 {
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1.3;
+}
+
+.section h3 {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text);
+  margin: 28px 0 12px;
+}
+
+.section h4 {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin: 20px 0 8px;
+}
+
+.section p { margin-bottom: 14px; color: var(--text); }
+
+.section ul, .section ol {
+  margin-bottom: 14px;
+  padding-left: 24px;
+}
+.section li { margin-bottom: 6px; }
+
+.section strong { color: var(--text); }
+
+/* Star / fav button */
+.fav-btn {
+  background: none;
+  border: none;
+  font-size: 22px;
+  cursor: pointer;
+  color: var(--text-secondary);
+  transition: color var(--transition), transform 0.2s;
+  padding: 2px;
+  line-height: 1;
+}
+.fav-btn:hover { transform: scale(1.2); }
+.fav-btn.favorited { color: var(--warning); }
+
+/* Completed checkbox */
+.chapter-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 20px;
+  padding: 12px 16px;
+  background: var(--accent-bg);
+  border-radius: 10px;
+  cursor: pointer;
+  user-select: none;
+  transition: background var(--transition);
+}
+.chapter-check:hover { background: rgba(99,102,241,0.14); }
+.chapter-check input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.chapter-check label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+/* Info box / callout */
+.callout {
+  background: var(--accent-bg);
+  border-left: 4px solid var(--accent);
+  padding: 14px 18px;
+  border-radius: 0 10px 10px 0;
+  margin: 16px 0;
+  font-size: 14px;
+}
+.callout.warning {
+  background: rgba(245,158,11,0.08);
+  border-left-color: var(--warning);
+}
+.callout.error {
+  background: rgba(239,68,68,0.08);
+  border-left-color: var(--error);
+}
+
+/* Tables */
+.table-wrap { overflow-x: auto; margin: 16px 0; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+th, td {
+  padding: 10px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+th {
+  font-weight: 700;
+  color: var(--text);
+  background: var(--accent-bg);
+  white-space: nowrap;
+}
+td { color: var(--text-secondary); }
+
+/* Code blocks */
+.code-block {
+  position: relative;
+  margin: 16px 0;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: var(--card-shadow);
+}
+.code-block-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 14px;
+  background: #161b22;
+  color: #8b949e;
+  font-size: 12px;
+  font-weight: 600;
+}
+.copy-btn {
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.1);
+  color: #8b949e;
+  padding: 3px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  transition: all var(--transition);
+}
+.copy-btn:hover { background: rgba(255,255,255,0.15); color: #fff; }
+.copy-btn.copied { background: var(--success); color: #fff; border-color: var(--success); }
+
+.code-block pre {
+  margin: 0;
+  padding: 16px;
+  overflow-x: auto;
+  background: var(--code-bg) !important;
+}
+.code-block pre code {
+  font-family: 'Cascadia Code', 'Fira Code', 'JetBrains Mono', 'Consolas', monospace;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+/* Inline code */
+code:not([class]) {
+  background: rgba(99,102,241,0.1);
+  color: var(--accent);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+  font-size: 0.88em;
+}
+
+/* Tree / structure */
+.tree {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px 22px;
+  font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  line-height: 1.8;
+  margin: 16px 0;
+  white-space: pre;
+  overflow-x: auto;
+}
+
+/* Architecture diagram */
+.diagram {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px;
+  font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+  font-size: 13px;
+  color: var(--text);
+  white-space: pre;
+  overflow-x: auto;
+  text-align: center;
+  margin: 16px 0;
+}
+
+/* Links */
+a { color: var(--accent); text-decoration: none; transition: color var(--transition); }
+a:hover { text-decoration: underline; }
+
+/* ═══════════════════════════════════════════
+   Quiz
+   ═══════════════════════════════════════════ */
+.quiz {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  margin: 24px 0;
+  box-shadow: var(--card-shadow);
+  transition: background var(--transition), border-color var(--transition);
+}
+.quiz-title {
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 16px;
+  color: var(--accent);
+}
+.quiz-question {
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+.quiz-options { list-style: none; padding: 0; margin: 0 0 14px; }
+.quiz-options li {
+  padding: 10px 14px;
+  margin-bottom: 6px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all var(--transition);
+  font-size: 14px;
+}
+.quiz-options li:hover { border-color: var(--accent); background: var(--accent-bg); }
+.quiz-options li.selected { border-color: var(--accent); background: var(--accent-bg); font-weight: 600; }
+.quiz-options li.correct { background: var(--quiz-correct); border-color: var(--success); }
+.quiz-options li.wrong { background: var(--quiz-wrong); border-color: var(--error); }
+.quiz-options li.disabled { pointer-events: none; }
+.quiz-submit {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  padding: 10px 24px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--transition);
+}
+.quiz-submit:hover { background: var(--accent-light); }
+.quiz-submit:disabled { opacity: 0.5; cursor: not-allowed; }
+.quiz-feedback {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  display: none;
+}
+.quiz-feedback.show { display: block; }
+.quiz-feedback.correct { background: var(--quiz-correct); color: #065f46; }
+.quiz-feedback.wrong { background: var(--quiz-wrong); color: #991b1b; }
+[data-theme="dark"] .quiz-feedback.correct { color: #6ee7b7; }
+[data-theme="dark"] .quiz-feedback.wrong { color: #fca5a5; }
+
+/* Filter message */
+.filter-fav-bar {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  margin-bottom: 20px;
+  background: rgba(245,158,11,0.1);
+  border: 1px solid var(--warning);
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--warning);
+}
+.filter-fav-bar.active { display: flex; }
+.filter-fav-bar button {
+  background: var(--warning);
+  color: #fff;
+  border: none;
+  padding: 4px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  margin-left: auto;
+}
+
+/* No result */
+.no-results {
+  display: none;
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--text-secondary);
+  font-size: 16px;
+}
+.no-results.active { display: block; }
+
+/* ═══════════════════════════════════════════
+   Responsive
+   ═══════════════════════════════════════════ */
+@media (max-width: 1024px) {
+  .main { padding: 30px 28px 80px; }
+}
+
+@media (max-width: 768px) {
+  .topbar-burger { display: flex; }
+  .topbar-title { font-size: 15px; }
+  .topbar-search { max-width: 200px; }
+  .topbar-btn .btn-label { display: none; }
+
+  .sidebar {
+    transform: translateX(-100%);
+  }
+  .sidebar.open {
+    transform: translateX(0);
+  }
+  .sidebar-overlay.open {
+    display: block;
+  }
+
+  .main {
+    margin-left: 0;
+    padding: 24px 16px 60px;
+  }
+}
+
+@media (max-width: 480px) {
+  .topbar { padding: 0 12px; gap: 8px; }
+  .topbar-search { max-width: 140px; }
+  .section h2 { font-size: 22px; }
+}
+
+/* ═══════════════════════════════════════════
+   Print / PDF
+   ═══════════════════════════════════════════ */
+@media print {
+  .topbar, .progress-bar, .sidebar, .sidebar-overlay,
+  .copy-btn, .fav-btn, .chapter-check, .quiz-submit,
+  .topbar-burger, .filter-fav-bar { display: none !important; }
+
+  .main {
+    margin-left: 0 !important;
+    margin-top: 0 !important;
+    padding: 20px !important;
+    max-width: 100% !important;
+  }
+
+  .section {
+    opacity: 1 !important;
+    transform: none !important;
+    page-break-inside: avoid;
+    margin-bottom: 30px;
+  }
+
+  body {
+    background: #fff !important;
+    color: #000 !important;
+    font-size: 12pt;
+  }
+
+  .code-block pre { white-space: pre-wrap; word-wrap: break-word; }
+  a { color: #000 !important; text-decoration: underline; }
+  a::after { content: " (" attr(href) ")"; font-size: 10pt; }
+}
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════
+     TOP BAR
+     ════════════════════════════════════════ -->
+<header class="topbar">
+  <button class="topbar-burger" onclick="toggleSidebar()" aria-label="Menu">&#9776;</button>
+  <span class="topbar-title">MCP en C# .NET</span>
+  <div class="topbar-search">
+    <span class="search-icon">&#128269;</span>
+    <input type="text" id="searchInput" placeholder="Rechercher..." oninput="filterSections()">
+  </div>
+  <div class="topbar-actions">
+    <button class="topbar-btn" id="favFilterBtn" onclick="toggleFavFilter()">&#9733; <span class="btn-label">Favoris</span></button>
+    <button class="topbar-btn" onclick="toggleTheme()">&#9790; <span class="btn-label" id="themeLabel">Sombre</span></button>
+    <button class="topbar-btn" onclick="window.print()">&#128438; <span class="btn-label">PDF</span></button>
+    <span class="topbar-progress-text" id="progressText">0%</span>
+  </div>
+</header>
+
+<!-- Progress Bar -->
+<div class="progress-bar"><div class="progress-bar-fill" id="progressFill"></div></div>
+
+<!-- Sidebar Overlay (mobile) -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+<!-- ════════════════════════════════════════
+     SIDEBAR
+     ════════════════════════════════════════ -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-section-title">Chapitres</div>
+  <a class="sidebar-link" href="#section-1" onclick="closeSidebarMobile()">
+    <span class="link-number">1</span> Qu'est-ce que MCP ? <span class="link-check">&#10003;</span>
+  </a>
+  <a class="sidebar-link" href="#section-2" onclick="closeSidebarMobile()">
+    <span class="link-number">2</span> Prérequis <span class="link-check">&#10003;</span>
+  </a>
+  <a class="sidebar-link" href="#section-3" onclick="closeSidebarMobile()">
+    <span class="link-number">3</span> Serveur MCP (stdio) <span class="link-check">&#10003;</span>
+  </a>
+  <a class="sidebar-link" href="#section-4" onclick="closeSidebarMobile()">
+    <span class="link-number">4</span> Tools avancés — DI <span class="link-check">&#10003;</span>
+  </a>
+  <a class="sidebar-link" href="#section-5" onclick="closeSidebarMobile()">
+    <span class="link-number">5</span> Serveur HTTP/SSE <span class="link-check">&#10003;</span>
+  </a>
+  <a class="sidebar-link" href="#section-6" onclick="closeSidebarMobile()">
+    <span class="link-number">6</span> Client MCP en C# <span class="link-check">&#10003;</span>
+  </a>
+  <a class="sidebar-link" href="#section-7" onclick="closeSidebarMobile()">
+    <span class="link-number">7</span> Resources et Prompts <span class="link-check">&#10003;</span>
+  </a>
+  <a class="sidebar-link" href="#section-8" onclick="closeSidebarMobile()">
+    <span class="link-number">8</span> Bonnes pratiques <span class="link-check">&#10003;</span>
+  </a>
+  <a class="sidebar-link" href="#section-9" onclick="closeSidebarMobile()">
+    <span class="link-number">9</span> Structure de projet <span class="link-check">&#10003;</span>
+  </a>
+  <a class="sidebar-link" href="#section-10" onclick="closeSidebarMobile()">
+    <span class="link-number">10</span> Packages NuGet <span class="link-check">&#10003;</span>
+  </a>
+  <a class="sidebar-link" href="#section-11" onclick="closeSidebarMobile()">
+    <span class="link-number">11</span> Ressources externes <span class="link-check">&#10003;</span>
+  </a>
+</nav>
+
+<!-- ════════════════════════════════════════
+     MAIN CONTENT
+     ════════════════════════════════════════ -->
+<main class="main" id="mainContent">
+
+  <!-- Fav filter bar -->
+  <div class="filter-fav-bar" id="favFilterBar">
+    &#9733; Affichage des favoris uniquement
+    <button onclick="toggleFavFilter()">Tout afficher</button>
+  </div>
+
+  <div class="no-results" id="noResults">Aucun résultat pour cette recherche.</div>
+
+  <!-- ═══════════════════════════════════
+       SECTION 1 — Qu'est-ce que MCP ?
+       ═══════════════════════════════════ -->
+  <section class="section" id="section-1" data-index="1">
+    <div class="section-header">
+      <h2>1. Qu'est-ce que MCP ?</h2>
+      <button class="fav-btn" onclick="toggleFav(1)" title="Ajouter aux favoris">&#9734;</button>
+    </div>
+
+    <p>Le <strong>Model Context Protocol (MCP)</strong> est un protocole ouvert créé par Anthropic et co-maintenu avec Microsoft. Il standardise la façon dont les applications fournissent du <strong>contexte, des outils et des données</strong> aux modèles de langage (LLMs).</p>
+
+    <p>L'analogie officielle : MCP est le <strong>« port USB-C des applications IA »</strong>. Au lieu de créer des connecteurs sur mesure pour chaque intégration, on expose un serveur MCP unique que n'importe quel client compatible peut consommer — Claude Desktop, VS Code (GitHub Copilot), Cursor, etc.</p>
+
+    <h3>Architecture</h3>
+
+    <div class="diagram">&#9484;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9488;       &#9484;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9488;       &#9484;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9488;
+&#9474;  MCP Host    &#9474;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9654;&#9474;  MCP Client &#9474;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9654;&#9474;  MCP Server      &#9474;
+&#9474; (VS Code,    &#9474;       &#9474; (SDK client)&#9474;       &#9474; (votre appli C#) &#9474;
+&#9474;  Claude...)  &#9474;       &#9474;             &#9474;       &#9474;                  &#9474;
+&#9492;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9496;       &#9492;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9496;       &#9492;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9496;</div>
+
+    <ul>
+      <li><strong>Host</strong> : l'application utilisateur (IDE, chatbot, etc.)</li>
+      <li><strong>Client</strong> : gère la connexion JSON-RPC avec le serveur</li>
+      <li><strong>Server</strong> : expose des <strong>Tools</strong>, des <strong>Resources</strong> et des <strong>Prompts</strong></li>
+    </ul>
+
+    <h3>Les 3 capacités MCP</h3>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Capacité</th><th>Description</th><th>Exemple</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Tools</strong></td><td>Fonctions que le LLM peut appeler</td><td>Chercher dans une base de données, appeler une API</td></tr>
+          <tr><td><strong>Resources</strong></td><td>Données en lecture seule</td><td>Fichiers, configs, endpoints</td></tr>
+          <tr><td><strong>Prompts</strong></td><td>Templates de prompts réutilisables</td><td>Prompt de résumé, d'analyse</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Transports disponibles</h3>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Transport</th><th>Usage</th><th>Package</th></tr></thead>
+        <tbody>
+          <tr><td><strong>stdio</strong></td><td>Local (IDE, CLI)</td><td><code>ModelContextProtocol</code></td></tr>
+          <tr><td><strong>HTTP/SSE</strong></td><td>Remote (serveur web, Azure Functions)</td><td><code>ModelContextProtocol.AspNetCore</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Quiz -->
+    <div class="quiz" data-quiz="1">
+      <div class="quiz-title">Quiz — Chapitre 1</div>
+      <p class="quiz-question">Quelle est l'analogie officielle utilisée pour décrire MCP ?</p>
+      <ul class="quiz-options">
+        <li data-value="a" onclick="selectQuizOption(this)">Un câble HDMI universel</li>
+        <li data-value="b" onclick="selectQuizOption(this)">Le port USB-C des applications IA</li>
+        <li data-value="c" onclick="selectQuizOption(this)">Un protocole Bluetooth étendu</li>
+        <li data-value="d" onclick="selectQuizOption(this)">Un réseau WiFi pour LLMs</li>
+      </ul>
+      <button class="quiz-submit" onclick="submitQuiz(this, 'b')">Vérifier</button>
+      <div class="quiz-feedback"></div>
+    </div>
+
+    <div class="chapter-check">
+      <input type="checkbox" id="check-1" onchange="toggleComplete(1)">
+      <label for="check-1">Chapitre terminé</label>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════
+       SECTION 2 — Prérequis
+       ═══════════════════════════════════ -->
+  <section class="section" id="section-2" data-index="2">
+    <div class="section-header">
+      <h2>2. Prérequis</h2>
+      <button class="fav-btn" onclick="toggleFav(2)" title="Ajouter aux favoris">&#9734;</button>
+    </div>
+
+    <ul>
+      <li><strong>.NET 9</strong> ou supérieur (certains templates Microsoft nécessitent .NET 10 preview)</li>
+      <li><strong>Visual Studio 2022/2025</strong> ou <strong>VS Code</strong> avec l'extension C#</li>
+      <li><strong>VS Code</strong> avec GitHub Copilot (pour tester en Agent Mode)</li>
+    </ul>
+
+    <!-- Quiz -->
+    <div class="quiz" data-quiz="2">
+      <div class="quiz-title">Quiz — Chapitre 2</div>
+      <p class="quiz-question">Quelle version minimum de .NET est requise pour MCP ?</p>
+      <ul class="quiz-options">
+        <li data-value="a" onclick="selectQuizOption(this)">.NET 6</li>
+        <li data-value="b" onclick="selectQuizOption(this)">.NET 8</li>
+        <li data-value="c" onclick="selectQuizOption(this)">.NET 9</li>
+        <li data-value="d" onclick="selectQuizOption(this)">.NET 10</li>
+      </ul>
+      <button class="quiz-submit" onclick="submitQuiz(this, 'c')">Vérifier</button>
+      <div class="quiz-feedback"></div>
+    </div>
+
+    <div class="chapter-check">
+      <input type="checkbox" id="check-2" onchange="toggleComplete(2)">
+      <label for="check-2">Chapitre terminé</label>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════
+       SECTION 3 — Serveur MCP (stdio)
+       ═══════════════════════════════════ -->
+  <section class="section" id="section-3" data-index="3">
+    <div class="section-header">
+      <h2>3. Créer un serveur MCP (stdio) — Pas à pas</h2>
+      <button class="fav-btn" onclick="toggleFav(3)" title="Ajouter aux favoris">&#9734;</button>
+    </div>
+
+    <h3>3.1 Initialiser le projet</h3>
+
+    <div class="code-block">
+      <div class="code-block-header"><span>bash</span><button class="copy-btn" onclick="copyCode(this)">Copier</button></div>
+      <pre><code class="language-bash">mkdir MonMcpServeur
+cd MonMcpServeur
+dotnet new console
+dotnet add package ModelContextProtocol --prerelease
+dotnet add package Microsoft.Extensions.Hosting</code></pre>
+    </div>
+
+    <h3>3.2 Configurer le host (<code>Program.cs</code>)</h3>
+
+    <div class="code-block">
+      <div class="code-block-header"><span>csharp</span><button class="copy-btn" onclick="copyCode(this)">Copier</button></div>
+      <pre><code class="language-csharp">using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using ModelContextProtocol;
+
+// IMPORTANT : utiliser CreateEmptyApplicationBuilder pour stdio
+// (CreateDefaultBuilder écrit sur stdout et casse le JSON-RPC)
+var builder = Host.CreateEmptyApplicationBuilder(settings: null);
+
+builder.Services
+    .AddMcpServer()
+    .WithStdioServerTransport()
+    .WithToolsFromAssembly();  // découvre automatiquement les tools
+
+var app = builder.Build();
+await app.RunAsync();</code></pre>
+    </div>
+
+    <div class="callout warning">
+      <strong>Piège classique :</strong> <code>CreateDefaultBuilder</code> envoie des logs sur stdout, ce qui corrompt le protocole JSON-RPC. Toujours utiliser <code>CreateEmptyApplicationBuilder</code> pour le transport stdio.
+    </div>
+
+    <h3>3.3 Créer un Tool</h3>
+
+    <p>Créez un fichier <code>MesOutils.cs</code> :</p>
+
+    <div class="code-block">
+      <div class="code-block-header"><span>csharp</span><button class="copy-btn" onclick="copyCode(this)">Copier</button></div>
+      <pre><code class="language-csharp">using ModelContextProtocol.Server;
+using System.ComponentModel;
+
+[McpServerToolType]
+public static class MesOutils
+{
+    [McpServerTool]
+    [Description("Calcule la somme de deux nombres.")]
+    public static int Additionner(int a, int b) => a + b;
+
+    [McpServerTool]
+    [Description("Retourne la date et l'heure actuelles au format ISO 8601.")]
+    public static string DateActuelle() => DateTime.Now.ToString("o");
+
+    [McpServerTool]
+    [Description("Inverse une chaîne de caractères.")]
+    public static string Inverser(string texte)
+        => new string(texte.Reverse().ToArray());
+}</code></pre>
+    </div>
+
+    <p><strong>Points clés :</strong></p>
+    <ul>
+      <li><code>[McpServerToolType]</code> marque la classe comme conteneur de tools</li>
+      <li><code>[McpServerTool]</code> marque chaque méthode exposée</li>
+      <li><code>[Description]</code> est <strong>essentiel</strong> — c'est ce que le LLM lit pour savoir quand utiliser le tool</li>
+    </ul>
+
+    <h3>3.4 Tester dans VS Code</h3>
+
+    <ol>
+      <li>Ouvrez les paramètres VS Code (<code>settings.json</code>)</li>
+      <li>Ajoutez la config MCP :</li>
+    </ol>
+
+    <div class="code-block">
+      <div class="code-block-header"><span>json</span><button class="copy-btn" onclick="copyCode(this)">Copier</button></div>
+      <pre><code class="language-json">{
+  "mcp": {
+    "servers": {
+      "mon-serveur": {
+        "command": "dotnet",
+        "args": ["run", "--project", "C:/chemin/vers/MonMcpServeur"]
+      }
+    }
+  }
+}</code></pre>
+    </div>
+
+    <ol start="3">
+      <li>Ouvrez GitHub Copilot en <strong>Agent Mode</strong></li>
+      <li>Posez une question comme : <em>« Quelle est la date actuelle ? »</em></li>
+      <li>Copilot appellera automatiquement votre tool <code>DateActuelle</code></li>
+    </ol>
+
+    <h3>3.5 Tester dans Claude Desktop</h3>
+
+    <p>Éditez le fichier <code>claude_desktop_config.json</code> :</p>
+
+    <div class="code-block">
+      <div class="code-block-header"><span>json</span><button class="copy-btn" onclick="copyCode(this)">Copier</button></div>
+      <pre><code class="language-json">{
+  "mcpServers": {
+    "mon-serveur": {
+      "command": "dotnet",
+      "args": ["run", "--project", "C:/chemin/vers/MonMcpServeur"]
+    }
+  }
+}</code></pre>
+    </div>
+
+    <!-- Quiz -->
+    <div class="quiz" data-quiz="3">
+      <div class="quiz-title">Quiz — Chapitre 3</div>
+      <p class="quiz-question">Pourquoi faut-il utiliser <code>CreateEmptyApplicationBuilder</code> au lieu de <code>CreateDefaultBuilder</code> pour le transport stdio ?</p>
+      <ul class="quiz-options">
+        <li data-value="a" onclick="selectQuizOption(this)">CreateDefaultBuilder est obsolète</li>
+        <li data-value="b" onclick="selectQuizOption(this)">CreateDefaultBuilder envoie des logs sur stdout, ce qui corrompt le JSON-RPC</li>
+        <li data-value="c" onclick="selectQuizOption(this)">CreateDefaultBuilder ne supporte pas l'injection de dépendances</li>
+        <li data-value="d" onclick="selectQuizOption(this)">CreateDefaultBuilder est trop lent</li>
+      </ul>
+      <button class="quiz-submit" onclick="submitQuiz(this, 'b')">Vérifier</button>
+      <div class="quiz-feedback"></div>
+    </div>
+
+    <div class="chapter-check">
+      <input type="checkbox" id="check-3" onchange="toggleComplete(3)">
+      <label for="check-3">Chapitre terminé</label>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════
+       SECTION 4 — Tools avancés / DI
+       ═══════════════════════════════════ -->
+  <section class="section" id="section-4" data-index="4">
+    <div class="section-header">
+      <h2>4. Tools avancés — Injection de dépendances</h2>
+      <button class="fav-btn" onclick="toggleFav(4)" title="Ajouter aux favoris">&#9734;</button>
+    </div>
+
+    <p>Les tools peuvent recevoir des services via l'injection de dépendances .NET classique.</p>
+
+    <h3>Enregistrer un service</h3>
+
+    <div class="code-block">
+      <div class="code-block-header"><span>csharp</span><button class="copy-btn" onclick="copyCode(this)">Copier</button></div>
+      <pre><code class="language-csharp">// Dans Program.cs
+builder.Services.AddSingleton(_ =>
+{
+    var client = new HttpClient
+    {
+        BaseAddress = new Uri("https://api.exemple.com")
+    };
+    return client;
+});</code></pre>
+    </div>
+
+    <h3>Tool avec HttpClient injecté</h3>
+
+    <div class="code-block">
+      <div class="code-block-header"><span>csharp</span><button class="copy-btn" onclick="copyCode(this)">Copier</button></div>
+      <pre><code class="language-csharp">using ModelContextProtocol.Server;
+using System.ComponentModel;
+
+[McpServerToolType]
+public class OutilsApi
+{
+    private readonly HttpClient _http;
+
+    public OutilsApi(HttpClient http)
+    {
+        _http = http;
+    }
+
+    [McpServerTool]
+    [Description("Récupère des données depuis l'API externe.")]
+    public async Task&lt;string&gt; ObtenirDonnees(string endpoint)
+    {
+        var response = await _http.GetStringAsync(endpoint);
+        return response;
+    }
+}</code></pre>
+    </div>
+
+    <div class="callout">
+      <strong>Note :</strong> Quand la classe n'est pas <code>static</code>, le SDK l'instancie via le conteneur DI. Les outils statiques ne supportent pas l'injection de constructeur mais peuvent recevoir des paramètres via <code>[FromKeyedServices]</code> ou d'autres mécanismes.
+    </div>
+
+    <!-- Quiz -->
+    <div class="quiz" data-quiz="4">
+      <div class="quiz-title">Quiz — Chapitre 4</div>
+      <p class="quiz-question">Comment le SDK MCP instancie-t-il une classe de tools non-statique ?</p>
+      <ul class="quiz-options">
+        <li data-value="a" onclick="selectQuizOption(this)">Via la réflexion uniquement</li>
+        <li data-value="b" onclick="selectQuizOption(this)">Via le conteneur d'injection de dépendances</li>
+        <li data-value="c" onclick="selectQuizOption(this)">Via un constructeur par défaut obligatoire</li>
+        <li data-value="d" onclick="selectQuizOption(this)">Via une factory pattern manuelle</li>
+      </ul>
+      <button class="quiz-submit" onclick="submitQuiz(this, 'b')">Vérifier</button>
+      <div class="quiz-feedback"></div>
+    </div>
+
+    <div class="chapter-check">
+      <input type="checkbox" id="check-4" onchange="toggleComplete(4)">
+      <label for="check-4">Chapitre terminé</label>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════
+       SECTION 5 — Serveur HTTP/SSE
+       ═══════════════════════════════════ -->
+  <section class="section" id="section-5" data-index="5">
+    <div class="section-header">
+      <h2>5. Serveur MCP distant (HTTP/SSE)</h2>
+      <button class="fav-btn" onclick="toggleFav(5)" title="Ajouter aux favoris">&#9734;</button>
+    </div>
+
+    <p>Pour un serveur accessible sur le réseau (production, Azure, etc.) :</p>
+
+    <h3>5.1 Setup</h3>
+
+    <div class="code-block">
+      <div class="code-block-header"><span>bash</span><button class="copy-btn" onclick="copyCode(this)">Copier</button></div>
+      <pre><code class="language-bash">dotnet new web -n MonMcpServeurHttp
+cd MonMcpServeurHttp
+dotnet add package ModelContextProtocol --prerelease
+dotnet add package ModelContextProtocol.AspNetCore --prerelease</code></pre>
+    </div>
+
+    <h3>5.2 Program.cs (HTTP)</h3>
+
+    <div class="code-block">
+      <div class="code-block-header"><span>csharp</span><button class="copy-btn" onclick="copyCode(this)">Copier</button></div>
+      <pre><code class="language-csharp">using ModelContextProtocol;
+using ModelContextProtocol.AspNetCore;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services
+    .AddMcpServer()
+    .WithHttpTransport()   // ou .WithSseTransport() pour SSE
+    .WithToolsFromAssembly();
+
+var app = builder.Build();
+
+app.MapMcp();  // expose les endpoints MCP
+
+app.Run();</code></pre>
+    </div>
+
+    <h3>5.3 Se connecter au serveur HTTP</h3>
+
+    <p>Côté client ou dans VS Code :</p>
+
+    <div class="code-block">
+      <div class="code-block-header"><span>json</span><button class="copy-btn" onclick="copyCode(this)">Copier</button></div>
+      <pre><code class="language-json">{
+  "mcp": {
+    "servers": {
+      "mon-serveur-distant": {
+        "url": "http://localhost:5125/sse"
+      }
+    }
+  }
+}</code></pre>
+    </div>
+
+    <!-- Quiz -->
+    <div class="quiz" data-quiz="5">
+      <div class="quiz-title">Quiz — Chapitre 5</div>
+      <p class="quiz-question">Quel package NuGet est nécessaire pour créer un serveur MCP HTTP/SSE ?</p>
+      <ul class="quiz-options">
+        <li data-value="a" onclick="selectQuizOption(this)">ModelContextProtocol.Core</li>
+        <li data-value="b" onclick="selectQuizOption(this)">ModelContextProtocol.AspNetCore</li>
+        <li data-value="c" onclick="selectQuizOption(this)">Microsoft.Extensions.Hosting</li>
+        <li data-value="d" onclick="selectQuizOption(this)">ModelContextProtocol.Http</li>
+      </ul>
+      <button class="quiz-submit" onclick="submitQuiz(this, 'b')">Vérifier</button>
+      <div class="quiz-feedback"></div>
+    </div>
+
+    <div class="chapter-check">
+      <input type="checkbox" id="check-5" onchange="toggleComplete(5)">
+      <label for="check-5">Chapitre terminé</label>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════
+       SECTION 6 — Client MCP en C#
+       ═══════════════════════════════════ -->
+  <section class="section" id="section-6" data-index="6">
+    <div class="section-header">
+      <h2>6. Créer un client MCP en C#</h2>
+      <button class="fav-btn" onclick="toggleFav(6)" title="Ajouter aux favoris">&#9734;</button>
+    </div>
+
+    <p>Vous pouvez aussi créer un <strong>client</strong> qui se connecte à n'importe quel serveur MCP.</p>
+
+    <h3>6.1 Client basique (stdio)</h3>
+
+    <div class="code-block">
+      <div class="code-block-header"><span>csharp</span><button class="copy-btn" onclick="copyCode(this)">Copier</button></div>
+      <pre><code class="language-csharp">using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
+
+// Configurer le transport vers le serveur
+var transport = new StdioClientTransport(new StdioClientTransportOptions
+{
+    Name = "Mon Serveur",
+    Command = "dotnet",
+    Arguments = ["run", "--project", "../MonMcpServeur"]
+});
+
+// Créer le client
+await using var client = await McpClient.CreateAsync(transport);
+
+// Lister les tools disponibles
+var tools = await client.ListToolsAsync();
+foreach (var tool in tools)
+{
+    Console.WriteLine($"Tool: {tool.Name} — {tool.Description}");
+}
+
+// Appeler un tool
+var resultat = await client.CallToolAsync(
+    "Additionner",
+    new Dictionary&lt;string, object?&gt; { ["a"] = 5, ["b"] = 3 }
+);
+
+Console.WriteLine(resultat.Content.First());</code></pre>
+    </div>
+
+    <h3>6.2 Client intégré avec un LLM (Microsoft.Extensions.AI)</h3>
+
+    <p>C'est le scénario le plus puissant : le LLM décide automatiquement quel tool appeler.</p>
+
+    <div class="code-block">
+      <div class="code-block-header"><span>csharp</span><button class="copy-btn" onclick="copyCode(this)">Copier</button></div>
+      <pre><code class="language-csharp">using Microsoft.Extensions.AI;
+using ModelContextProtocol.Client;
+
+// 1. Créer le client MCP
+var transport = new StdioClientTransport(new StdioClientTransportOptions
+{
+    Name = "Mon Serveur",
+    Command = "dotnet",
+    Arguments = ["run", "--project", "../MonMcpServeur"]
+});
+await using var mcpClient = await McpClient.CreateAsync(transport);
+
+// 2. Récupérer les tools MCP
+var tools = await mcpClient.ListToolsAsync();
+
+// 3. Configurer le chat client (Azure OpenAI, Ollama, etc.)
+IChatClient chatClient = new ChatClientBuilder(votreLlmClient)
+    .UseFunctionInvocation()  // active l'appel automatique de tools
+    .Build();
+
+// 4. Envoyer un prompt — le LLM appellera les tools si nécessaire
+var messages = new List&lt;ChatMessage&gt;
+{
+    new(ChatRole.User, "Combien font 42 + 58 ?")
+};
+
+var response = await chatClient.GetResponseAsync(
+    messages,
+    new() { Tools = [.. tools] }
+);
+
+Console.WriteLine(response);  // "42 + 58 = 100"</code></pre>
+    </div>
+
+    <!-- Quiz -->
+    <div class="quiz" data-quiz="6">
+      <div class="quiz-title">Quiz — Chapitre 6</div>
+      <p class="quiz-question">Quelle méthode permet au LLM d'appeler automatiquement les tools MCP ?</p>
+      <ul class="quiz-options">
+        <li data-value="a" onclick="selectQuizOption(this)">UseAutoTools()</li>
+        <li data-value="b" onclick="selectQuizOption(this)">UseFunctionInvocation()</li>
+        <li data-value="c" onclick="selectQuizOption(this)">EnableToolCalling()</li>
+        <li data-value="d" onclick="selectQuizOption(this)">WithAutoExecute()</li>
+      </ul>
+      <button class="quiz-submit" onclick="submitQuiz(this, 'b')">Vérifier</button>
+      <div class="quiz-feedback"></div>
+    </div>
+
+    <div class="chapter-check">
+      <input type="checkbox" id="check-6" onchange="toggleComplete(6)">
+      <label for="check-6">Chapitre terminé</label>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════
+       SECTION 7 — Resources et Prompts
+       ═══════════════════════════════════ -->
+  <section class="section" id="section-7" data-index="7">
+    <div class="section-header">
+      <h2>7. Resources et Prompts</h2>
+      <button class="fav-btn" onclick="toggleFav(7)" title="Ajouter aux favoris">&#9734;</button>
+    </div>
+
+    <h3>7.1 Exposer une Resource</h3>
+
+    <div class="code-block">
+      <div class="code-block-header"><span>csharp</span><button class="copy-btn" onclick="copyCode(this)">Copier</button></div>
+      <pre><code class="language-csharp">using ModelContextProtocol.Server;
+using System.ComponentModel;
+
+[McpServerResourceType]
+public static class MesResources
+{
+    [McpServerResource]
+    [Description("Retourne l'URL de l'API de production.")]
+    public static string GetApiEndpoint()
+        => "https://api.monservice.com/v2";
+}</code></pre>
+    </div>
+
+    <h3>7.2 Exposer un Prompt template</h3>
+
+    <div class="code-block">
+      <div class="code-block-header"><span>csharp</span><button class="copy-btn" onclick="copyCode(this)">Copier</button></div>
+      <pre><code class="language-csharp">using ModelContextProtocol.Server;
+using System.ComponentModel;
+
+[McpServerPromptType]
+public static class MesPrompts
+{
+    [McpServerPrompt]
+    [Description("Génère un prompt pour résumer un texte.")]
+    public static string ResumerTexte(string texte)
+        => $"Résume le texte suivant en 3 points clés :\n\n{texte}";
+}</code></pre>
+    </div>
+
+    <!-- Quiz -->
+    <div class="quiz" data-quiz="7">
+      <div class="quiz-title">Quiz — Chapitre 7</div>
+      <p class="quiz-question">Quel attribut marque une classe comme conteneur de Resources MCP ?</p>
+      <ul class="quiz-options">
+        <li data-value="a" onclick="selectQuizOption(this)">[McpServerToolType]</li>
+        <li data-value="b" onclick="selectQuizOption(this)">[McpServerResourceType]</li>
+        <li data-value="c" onclick="selectQuizOption(this)">[McpResource]</li>
+        <li data-value="d" onclick="selectQuizOption(this)">[ResourceProvider]</li>
+      </ul>
+      <button class="quiz-submit" onclick="submitQuiz(this, 'b')">Vérifier</button>
+      <div class="quiz-feedback"></div>
+    </div>
+
+    <div class="chapter-check">
+      <input type="checkbox" id="check-7" onchange="toggleComplete(7)">
+      <label for="check-7">Chapitre terminé</label>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════
+       SECTION 8 — Bonnes pratiques
+       ═══════════════════════════════════ -->
+  <section class="section" id="section-8" data-index="8">
+    <div class="section-header">
+      <h2>8. Bonnes pratiques</h2>
+      <button class="fav-btn" onclick="toggleFav(8)" title="Ajouter aux favoris">&#9734;</button>
+    </div>
+
+    <h3>Conception des Tools</h3>
+
+    <ul>
+      <li><strong>Idempotence</strong> : les tools peuvent être rappelés par le LLM, concevez-les pour supporter les re-exécutions</li>
+      <li><strong>Inputs/outputs simples</strong> : utilisez des types JSON-sérialisables (string, int, DTOs)</li>
+      <li><strong>Descriptions précises</strong> : c'est ce qui guide le LLM — soyez explicite sur ce que fait le tool et quand l'utiliser</li>
+      <li><strong>Gestion d'erreurs</strong> : retournez des messages clairs en cas d'erreur</li>
+    </ul>
+
+    <h3>Transport</h3>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Contexte</th><th>Transport recommandé</th></tr></thead>
+        <tbody>
+          <tr><td>IDE local / CLI</td><td>stdio</td></tr>
+          <tr><td>Serveur de prod / cloud</td><td>HTTP (AspNetCore)</td></tr>
+          <tr><td>Azure Functions</td><td>HTTP avec le package Azure Functions MCP</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Logging (stdio)</h3>
+
+    <div class="code-block">
+      <div class="code-block-header"><span>csharp</span><button class="copy-btn" onclick="copyCode(this)">Copier</button></div>
+      <pre><code class="language-csharp">// INTERDIT en stdio — casse le JSON-RPC
+Console.WriteLine("debug");
+
+// Utilisez stderr ou un logger
+Console.Error.WriteLine("debug");</code></pre>
+    </div>
+
+    <h3>Sécurité</h3>
+
+    <ul>
+      <li>Validez tous les inputs des tools</li>
+      <li>N'exposez jamais de données sensibles via les Resources</li>
+      <li>En HTTP, utilisez l'authentification OAuth 2.1 (supporté depuis la spec MCP 2025-06-18)</li>
+    </ul>
+
+    <!-- Quiz -->
+    <div class="quiz" data-quiz="8">
+      <div class="quiz-title">Quiz — Chapitre 8</div>
+      <p class="quiz-question">Pourquoi les tools MCP doivent-ils être idempotents ?</p>
+      <ul class="quiz-options">
+        <li data-value="a" onclick="selectQuizOption(this)">Pour améliorer les performances</li>
+        <li data-value="b" onclick="selectQuizOption(this)">Parce que le LLM peut les rappeler plusieurs fois</li>
+        <li data-value="c" onclick="selectQuizOption(this)">Pour respecter le protocole HTTP</li>
+        <li data-value="d" onclick="selectQuizOption(this)">Pour faciliter le débogage</li>
+      </ul>
+      <button class="quiz-submit" onclick="submitQuiz(this, 'b')">Vérifier</button>
+      <div class="quiz-feedback"></div>
+    </div>
+
+    <div class="chapter-check">
+      <input type="checkbox" id="check-8" onchange="toggleComplete(8)">
+      <label for="check-8">Chapitre terminé</label>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════
+       SECTION 9 — Structure de projet
+       ═══════════════════════════════════ -->
+  <section class="section" id="section-9" data-index="9">
+    <div class="section-header">
+      <h2>9. Structure de projet recommandée</h2>
+      <button class="fav-btn" onclick="toggleFav(9)" title="Ajouter aux favoris">&#9734;</button>
+    </div>
+
+    <div class="tree">MonMcpServeur/
+&#9500;&#9472;&#9472; Program.cs              # Configuration du host
+&#9500;&#9472;&#9472; Tools/
+&#9474;   &#9500;&#9472;&#9472; CalculTools.cs      # [McpServerToolType]
+&#9474;   &#9500;&#9472;&#9472; ApiTools.cs         # Tools avec injection de dépendances
+&#9474;   &#9492;&#9472;&#9472; FileTools.cs
+&#9500;&#9472;&#9472; Resources/
+&#9474;   &#9492;&#9472;&#9472; ConfigResources.cs  # [McpServerResourceType]
+&#9500;&#9472;&#9472; Prompts/
+&#9474;   &#9492;&#9472;&#9472; AnalysePrompts.cs   # [McpServerPromptType]
+&#9492;&#9472;&#9472; MonMcpServeur.csproj</div>
+
+    <!-- Quiz -->
+    <div class="quiz" data-quiz="9">
+      <div class="quiz-title">Quiz — Chapitre 9</div>
+      <p class="quiz-question">Où doit-on placer le fichier <code>Program.cs</code> dans la structure recommandée ?</p>
+      <ul class="quiz-options">
+        <li data-value="a" onclick="selectQuizOption(this)">Dans le dossier Tools/</li>
+        <li data-value="b" onclick="selectQuizOption(this)">A la racine du projet</li>
+        <li data-value="c" onclick="selectQuizOption(this)">Dans le dossier Resources/</li>
+        <li data-value="d" onclick="selectQuizOption(this)">Dans un dossier Config/</li>
+      </ul>
+      <button class="quiz-submit" onclick="submitQuiz(this, 'b')">Vérifier</button>
+      <div class="quiz-feedback"></div>
+    </div>
+
+    <div class="chapter-check">
+      <input type="checkbox" id="check-9" onchange="toggleComplete(9)">
+      <label for="check-9">Chapitre terminé</label>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════
+       SECTION 10 — Packages NuGet
+       ═══════════════════════════════════ -->
+  <section class="section" id="section-10" data-index="10">
+    <div class="section-header">
+      <h2>10. Résumé des packages NuGet</h2>
+      <button class="fav-btn" onclick="toggleFav(10)" title="Ajouter aux favoris">&#9734;</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Package</th><th>Usage</th></tr></thead>
+        <tbody>
+          <tr><td><code>ModelContextProtocol</code></td><td>Package principal — serveur + client, DI, hosting</td></tr>
+          <tr><td><code>ModelContextProtocol.AspNetCore</code></td><td>Serveur HTTP/SSE</td></tr>
+          <tr><td><code>ModelContextProtocol.Core</code></td><td>API bas niveau (minimum de dépendances)</td></tr>
+          <tr><td><code>Microsoft.Extensions.Hosting</code></td><td>Host générique .NET</td></tr>
+          <tr><td><code>Microsoft.Extensions.AI</code></td><td>Abstraction IChatClient pour intégrer avec des LLMs</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Quiz -->
+    <div class="quiz" data-quiz="10">
+      <div class="quiz-title">Quiz — Chapitre 10</div>
+      <p class="quiz-question">Quel package fournit l'abstraction <code>IChatClient</code> pour intégrer avec des LLMs ?</p>
+      <ul class="quiz-options">
+        <li data-value="a" onclick="selectQuizOption(this)">ModelContextProtocol</li>
+        <li data-value="b" onclick="selectQuizOption(this)">ModelContextProtocol.Core</li>
+        <li data-value="c" onclick="selectQuizOption(this)">Microsoft.Extensions.AI</li>
+        <li data-value="d" onclick="selectQuizOption(this)">Microsoft.Extensions.Hosting</li>
+      </ul>
+      <button class="quiz-submit" onclick="submitQuiz(this, 'c')">Vérifier</button>
+      <div class="quiz-feedback"></div>
+    </div>
+
+    <div class="chapter-check">
+      <input type="checkbox" id="check-10" onchange="toggleComplete(10)">
+      <label for="check-10">Chapitre terminé</label>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════
+       SECTION 11 — Ressources externes
+       ═══════════════════════════════════ -->
+  <section class="section" id="section-11" data-index="11">
+    <div class="section-header">
+      <h2>11. Ressources externes</h2>
+      <button class="fav-btn" onclick="toggleFav(11)" title="Ajouter aux favoris">&#9734;</button>
+    </div>
+
+    <ul>
+      <li><strong>SDK officiel C#</strong> : <a href="https://github.com/modelcontextprotocol/csharp-sdk" target="_blank" rel="noopener">github.com/modelcontextprotocol/csharp-sdk</a></li>
+      <li><strong>Documentation officielle MCP</strong> : <a href="https://modelcontextprotocol.io" target="_blank" rel="noopener">modelcontextprotocol.io</a></li>
+      <li><strong>Quickstart Microsoft</strong> : <a href="https://learn.microsoft.com/en-us/dotnet/ai/quickstarts/build-mcp-server" target="_blank" rel="noopener">learn.microsoft.com — Build MCP Server</a></li>
+      <li><strong>Blog .NET</strong> : <a href="https://devblogs.microsoft.com/dotnet/build-a-model-context-protocol-mcp-server-in-csharp/" target="_blank" rel="noopener">devblogs.microsoft.com — MCP Server in C#</a></li>
+      <li><strong>Vue d'ensemble .NET + MCP</strong> : <a href="https://learn.microsoft.com/en-us/dotnet/ai/get-started-mcp" target="_blank" rel="noopener">learn.microsoft.com — Get Started MCP</a></li>
+    </ul>
+
+    <!-- Quiz -->
+    <div class="quiz" data-quiz="11">
+      <div class="quiz-title">Quiz — Chapitre 11</div>
+      <p class="quiz-question">Où est hébergé le SDK officiel MCP pour C# ?</p>
+      <ul class="quiz-options">
+        <li data-value="a" onclick="selectQuizOption(this)">nuget.org</li>
+        <li data-value="b" onclick="selectQuizOption(this)">GitHub — modelcontextprotocol/csharp-sdk</li>
+        <li data-value="c" onclick="selectQuizOption(this)">Azure DevOps</li>
+        <li data-value="d" onclick="selectQuizOption(this)">GitLab</li>
+      </ul>
+      <button class="quiz-submit" onclick="submitQuiz(this, 'b')">Vérifier</button>
+      <div class="quiz-feedback"></div>
+    </div>
+
+    <div class="chapter-check">
+      <input type="checkbox" id="check-11" onchange="toggleComplete(11)">
+      <label for="check-11">Chapitre terminé</label>
+    </div>
+  </section>
+
+</main>
+
+<!-- ════════════════════════════════════════
+     HIGHLIGHT.JS
+     ════════════════════════════════════════ -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/json.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/bash.min.js"></script>
+
+<script>
+/* ═══════════════════════════════════════════
+   State
+   ═══════════════════════════════════════════ */
+const TOTAL_SECTIONS = 11;
+const LS_PREFIX = 'mcp-learn-';
+
+/* ═══════════════════════════════════════════
+   Init
+   ═══════════════════════════════════════════ */
+document.addEventListener('DOMContentLoaded', () => {
+  hljs.highlightAll();
+  initTheme();
+  initCompleted();
+  initFavorites();
+  initScrollSpy();
+  initProgressBar();
+  initAnimations();
+});
+
+/* ═══════════════════════════════════════════
+   Theme — Dark / Light
+   ═══════════════════════════════════════════ */
+function initTheme() {
+  const saved = localStorage.getItem(LS_PREFIX + 'theme');
+  if (saved === 'dark') applyTheme('dark');
+  else applyTheme('light');
+}
+
+function toggleTheme() {
+  const current = document.documentElement.getAttribute('data-theme');
+  applyTheme(current === 'dark' ? 'light' : 'dark');
+}
+
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  localStorage.setItem(LS_PREFIX + 'theme', theme);
+  const label = document.getElementById('themeLabel');
+  label.textContent = theme === 'dark' ? 'Clair' : 'Sombre';
+}
+
+/* ═══════════════════════════════════════════
+   Sidebar toggle (mobile)
+   ═══════════════════════════════════════════ */
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebarOverlay').classList.toggle('open');
+}
+
+function closeSidebarMobile() {
+  if (window.innerWidth <= 768) {
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('sidebarOverlay').classList.remove('open');
+  }
+}
+
+/* ═══════════════════════════════════════════
+   Scroll Spy — active link in sidebar
+   ═══════════════════════════════════════════ */
+function initScrollSpy() {
+  const sections = document.querySelectorAll('.section');
+  const links = document.querySelectorAll('.sidebar-link');
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const id = entry.target.id;
+        links.forEach(link => {
+          link.classList.toggle('active', link.getAttribute('href') === '#' + id);
+        });
+      }
+    });
+  }, {
+    rootMargin: '-80px 0px -60% 0px',
+    threshold: 0
+  });
+
+  sections.forEach(s => observer.observe(s));
+}
+
+/* ═══════════════════════════════════════════
+   Progress Bar
+   ═══════════════════════════════════════════ */
+function initProgressBar() {
+  updateProgress();
+  window.addEventListener('scroll', updateProgress, { passive: true });
+}
+
+function updateProgress() {
+  const scrollTop = window.scrollY;
+  const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+  const pct = docHeight > 0 ? Math.min(Math.round((scrollTop / docHeight) * 100), 100) : 0;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressText').textContent = pct + '%';
+}
+
+/* ═══════════════════════════════════════════
+   Animations — Intersection Observer
+   ═══════════════════════════════════════════ */
+function initAnimations() {
+  const sections = document.querySelectorAll('.section');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+      }
+    });
+  }, { threshold: 0.05 });
+
+  sections.forEach(s => observer.observe(s));
+}
+
+/* ═══════════════════════════════════════════
+   Chapter completed — checkboxes
+   ═══════════════════════════════════════════ */
+function initCompleted() {
+  for (let i = 1; i <= TOTAL_SECTIONS; i++) {
+    const saved = localStorage.getItem(LS_PREFIX + 'done-' + i);
+    if (saved === 'true') {
+      const cb = document.getElementById('check-' + i);
+      if (cb) cb.checked = true;
+      markSidebarCompleted(i, true);
+    }
+  }
+}
+
+function toggleComplete(index) {
+  const cb = document.getElementById('check-' + index);
+  const done = cb.checked;
+  localStorage.setItem(LS_PREFIX + 'done-' + index, done);
+  markSidebarCompleted(index, done);
+}
+
+function markSidebarCompleted(index, done) {
+  const link = document.querySelector('.sidebar-link[href="#section-' + index + '"]');
+  if (link) link.classList.toggle('completed', done);
+}
+
+/* ═══════════════════════════════════════════
+   Favorites
+   ═══════════════════════════════════════════ */
+let favs = new Set();
+let favFilterActive = false;
+
+function initFavorites() {
+  const saved = localStorage.getItem(LS_PREFIX + 'favs');
+  if (saved) {
+    try { favs = new Set(JSON.parse(saved)); } catch(e) {}
+  }
+  favs.forEach(i => {
+    const btn = document.querySelector('#section-' + i + ' .fav-btn');
+    if (btn) { btn.classList.add('favorited'); btn.innerHTML = '&#9733;'; }
+  });
+}
+
+function toggleFav(index) {
+  const btn = document.querySelector('#section-' + index + ' .fav-btn');
+  if (favs.has(index)) {
+    favs.delete(index);
+    btn.classList.remove('favorited');
+    btn.innerHTML = '&#9734;';
+  } else {
+    favs.add(index);
+    btn.classList.add('favorited');
+    btn.innerHTML = '&#9733;';
+  }
+  localStorage.setItem(LS_PREFIX + 'favs', JSON.stringify([...favs]));
+  if (favFilterActive) applyFilters();
+}
+
+function toggleFavFilter() {
+  favFilterActive = !favFilterActive;
+  document.getElementById('favFilterBtn').classList.toggle('active', favFilterActive);
+  document.getElementById('favFilterBar').classList.toggle('active', favFilterActive);
+  applyFilters();
+}
+
+/* ═══════════════════════════════════════════
+   Search
+   ═══════════════════════════════════════════ */
+function filterSections() {
+  applyFilters();
+}
+
+function applyFilters() {
+  const query = document.getElementById('searchInput').value.toLowerCase().trim();
+  const sections = document.querySelectorAll('.section');
+  let visibleCount = 0;
+
+  sections.forEach(section => {
+    const index = parseInt(section.getAttribute('data-index'));
+    const text = section.textContent.toLowerCase();
+    const matchesSearch = !query || text.includes(query);
+    const matchesFav = !favFilterActive || favs.has(index);
+    const visible = matchesSearch && matchesFav;
+    section.style.display = visible ? '' : 'none';
+    if (visible) visibleCount++;
+  });
+
+  document.getElementById('noResults').classList.toggle('active', visibleCount === 0);
+}
+
+/* ═══════════════════════════════════════════
+   Copy code
+   ═══════════════════════════════════════════ */
+function copyCode(btn) {
+  const pre = btn.closest('.code-block').querySelector('pre code');
+  const text = pre.textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    btn.classList.add('copied');
+    btn.textContent = 'Copié !';
+    setTimeout(() => {
+      btn.classList.remove('copied');
+      btn.textContent = 'Copier';
+    }, 2000);
+  });
+}
+
+/* ═══════════════════════════════════════════
+   Quiz
+   ═══════════════════════════════════════════ */
+function selectQuizOption(li) {
+  const options = li.closest('.quiz-options');
+  options.querySelectorAll('li').forEach(o => o.classList.remove('selected'));
+  li.classList.add('selected');
+}
+
+function submitQuiz(btn, correct) {
+  const quiz = btn.closest('.quiz');
+  const selected = quiz.querySelector('.quiz-options li.selected');
+  const feedback = quiz.querySelector('.quiz-feedback');
+
+  if (!selected) return;
+
+  const options = quiz.querySelectorAll('.quiz-options li');
+  options.forEach(o => {
+    o.classList.add('disabled');
+    if (o.getAttribute('data-value') === correct) o.classList.add('correct');
+    if (o.classList.contains('selected') && o.getAttribute('data-value') !== correct) o.classList.add('wrong');
+  });
+
+  btn.disabled = true;
+  feedback.classList.add('show');
+
+  if (selected.getAttribute('data-value') === correct) {
+    feedback.classList.add('correct');
+    feedback.classList.remove('wrong');
+    feedback.textContent = 'Bonne réponse !';
+  } else {
+    feedback.classList.add('wrong');
+    feedback.classList.remove('correct');
+    feedback.textContent = 'Mauvaise réponse. La bonne réponse est mise en évidence.';
+  }
+}
+</script>
+
+</body>
+</html>
